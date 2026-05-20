@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package common.v1;
+
+option go_package = "github.com/aitu-superapp/aitu-superapp/proto/gen/common/v1;commonv1";
+
+import "google/protobuf/timestamp.proto";
+
+// User minimal projection shared across services.
+message User {
+  string id         = 1;
+  string email      = 2;
+  string full_name  = 3;
+  string role       = 4; // student | teacher | admin
+  string status     = 5; // pending | active | blocked
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message Pagination {
+  int32 page     = 1;
+  int32 page_size = 2;
+  int64 total    = 3;
+}
+
+message Error {
+  string code    = 1;
+  string message = 2;
+}
+
+message Empty {}

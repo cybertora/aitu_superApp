@@ -1,0 +1,139 @@
+# Three Go microservices: education, admin, community.
+---
+apiVersion: v1
+kind: Service
+metadata: { name: education, namespace: aitu }
+spec:
+  selector: { app: education }
+  ports: [{ name: grpc, port: 50051, targetPort: 50051 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: education, namespace: aitu }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: education } }
+  template:
+    metadata:
+      labels: { app: education }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+    spec:
+      containers:
+        - name: education
+          image: ghcr.io/aitu-superapp/education:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: grpc, containerPort: 50051 }
+            - { name: metrics, containerPort: 9090 }
+          envFrom:
+            - configMapRef: { name: aitu-config }
+            - secretRef:    { name: aitu-secrets }
+          env:
+            - name: SERVICE_NAME
+              value: education
+            - name: GRPC_ADDR
+              value: ":50051"
+            - name: PG_DSN
+              value: "postgres://$(EDU_PG_USER):$(EDU_PG_PASSWORD)@$(EDU_PG_HOST):5432/$(EDU_PG_DB)?sslmode=disable"
+            - name: REDIS_ADDR
+              value: "$(EDU_REDIS_ADDR)"
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }
+          readinessProbe:
+            tcpSocket: { port: 50051 }
+            initialDelaySeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 50051 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata: { name: admin, namespace: aitu }
+spec:
+  selector: { app: admin }
+  ports: [{ name: grpc, port: 50052, targetPort: 50052 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: admin, namespace: aitu }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: admin } }
+  template:
+    metadata:
+      labels: { app: admin }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+    spec:
+      containers:
+        - name: admin
+          image: ghcr.io/aitu-superapp/admin:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: grpc, containerPort: 50052 }
+            - { name: metrics, containerPort: 9090 }
+          envFrom:
+            - configMapRef: { name: aitu-config }
+            - secretRef:    { name: aitu-secrets }
+          env:
+            - name: SERVICE_NAME
+              value: admin
+            - name: GRPC_ADDR
+              value: ":50052"
+            - name: PG_DSN
+              value: "postgres://$(ADMIN_PG_USER):$(ADMIN_PG_PASSWORD)@$(ADMIN_PG_HOST):5432/$(ADMIN_PG_DB)?sslmode=disable"
+            - name: REDIS_ADDR
+              value: "$(ADMIN_REDIS_ADDR)"
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }
+          readinessProbe: { tcpSocket: { port: 50052 } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: community, namespace: aitu }
+spec:
+  selector: { app: community }
+  ports: [{ name: grpc, port: 50053, targetPort: 50053 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: community, namespace: aitu }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: community } }
+  template:
+    metadata:
+      labels: { app: community }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+    spec:
+      containers:
+        - name: community
+          image: ghcr.io/aitu-superapp/community:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: grpc, containerPort: 50053 }
+            - { name: metrics, containerPort: 9090 }
+          envFrom:
+            - configMapRef: { name: aitu-config }
+            - secretRef:    { name: aitu-secrets }
+          env:
+            - name: SERVICE_NAME
+              value: community
+            - name: GRPC_ADDR
+              value: ":50053"
+            - name: PG_DSN
+              value: "postgres://$(COMM_PG_USER):$(COMM_PG_PASSWORD)@$(COMM_PG_HOST):5432/$(COMM_PG_DB)?sslmode=disable"
+            - name: REDIS_ADDR
+              value: "$(COMM_REDIS_ADDR)"
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }
+          readinessProbe: { tcpSocket: { port: 50053 } }

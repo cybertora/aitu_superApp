@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package admin.v1;
+
+option go_package = "github.com/aitu-superapp/aitu-superapp/proto/gen/admin/v1;adminv1";
+
+import "google/protobuf/timestamp.proto";
+import "common/v1/common.proto";
+
+service AdminService {
+  // Business
+  rpc InitiatePayment       (InitiatePaymentRequest)       returns (InitiatePaymentResponse);
+  rpc RequestCertificate    (RequestCertificateRequest)    returns (RequestCertificateResponse);
+  rpc UpdateStudentProfile  (UpdateStudentProfileRequest)  returns (UpdateStudentProfileResponse);
+  rpc GetAccountBalance     (GetAccountBalanceRequest)     returns (GetAccountBalanceResponse);
+
+  // Auth (called by Gateway)
+  rpc Register     (RegisterRequest)     returns (RegisterResponse);
+  rpc VerifyEmail  (VerifyEmailRequest)  returns (VerifyEmailResponse);
+  rpc Login        (LoginRequest)        returns (LoginResponse);
+  rpc Refresh      (RefreshRequest)      returns (LoginResponse);
+  rpc Logout       (LogoutRequest)       returns (LogoutResponse);
+  rpc Me           (MeRequest)           returns (common.v1.User);
+}
+
+// ---- Payment ----
+message InitiatePaymentRequest {
+  string user_id = 1;
+  int64  amount  = 2; // tiyn (1 KZT = 100)
+  string purpose = 3;
+}
+message InitiatePaymentResponse {
+  string payment_id = 1;
+  string status     = 2;
+}
+
+// ---- Certificate ----
+message RequestCertificateRequest {
+  string student_id = 1;
+  string type       = 2; // study_proof | gpa_letter | enrollment_confirmation
+}
+message RequestCertificateResponse {
+  string request_id = 1;
+  string status     = 2;
+}
+
+// ---- Profile ----
+message UpdateStudentProfileRequest {
+  string user_id    = 1;
+  string full_name  = 2;
+  string phone      = 3;
+  string avatar_url = 4;
+}
+message UpdateStudentProfileResponse {
+  bool   ok = 1;
+}
+
+// ---- Balance ----
+message GetAccountBalanceRequest  { string user_id = 1; }
+message GetAccountBalanceResponse {
+  int64 balance = 1; // tiyn
+  string currency = 2;
+}
+
+// ---- Auth ----
+message RegisterRequest {
+  string email     = 1;
+  string password  = 2;
+  string full_name = 3;
+}
+message RegisterResponse {
+  string user_id = 1;
+  string message = 2;
+}
+
+message VerifyEmailRequest { string email = 1; string code = 2; }
+message VerifyEmailResponse { bool ok = 1; }
+
+message LoginRequest  { string email = 1; string password = 2; }
+message LoginResponse {
+  string access_token  = 1;
+  string refresh_token = 2;
+  int64  expires_at    = 3; // unix
+  common.v1.User user  = 4;
+}
+
+message RefreshRequest { string refresh_token = 1; }
+message LogoutRequest  { string user_id = 1; string jti = 2; }
+message LogoutResponse { bool ok = 1; }
+
+message MeRequest { string user_id = 1; }

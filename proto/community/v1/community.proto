@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package community.v1;
+
+option go_package = "github.com/aitu-superapp/aitu-superapp/proto/gen/community/v1;communityv1";
+
+import "google/protobuf/timestamp.proto";
+
+service CommunityService {
+  rpc BookCoworkingSpace   (BookCoworkingSpaceRequest)   returns (BookCoworkingSpaceResponse);
+  rpc RegisterForEvent     (RegisterForEventRequest)     returns (RegisterForEventResponse);
+  rpc CreateMarketplaceAd  (CreateMarketplaceAdRequest)  returns (CreateMarketplaceAdResponse);
+  rpc SubmitFeedback       (SubmitFeedbackRequest)       returns (SubmitFeedbackResponse);
+}
+
+message BookCoworkingSpaceRequest {
+  string space_id   = 1;
+  string student_id = 2;
+  google.protobuf.Timestamp start_at = 3;
+  google.protobuf.Timestamp end_at   = 4;
+}
+message BookCoworkingSpaceResponse {
+  string booking_id = 1;
+  string status     = 2;
+}
+
+message RegisterForEventRequest  { string event_id = 1; string student_id = 2; }
+message RegisterForEventResponse {
+  string registration_id = 1;
+  int32  seats_left      = 2;
+  bool   needs_payment   = 3;
+}
+
+message CreateMarketplaceAdRequest {
+  string seller_id   = 1;
+  string title       = 2;
+  int64  price       = 3; // tiyn
+  string description = 4;
+}
+message CreateMarketplaceAdResponse {
+  string item_id = 1;
+  string status  = 2; // pending_moderation | active
+}
+
+message SubmitFeedbackRequest {
+  string student_id   = 1;
+  string text         = 2;
+  bool   is_anonymous = 3;
+}
+message SubmitFeedbackResponse {
+  string feedback_id = 1;
+}

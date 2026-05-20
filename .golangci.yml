@@ -1,0 +1,46 @@
+run:
+  timeout: 5m
+  tests: true
+  go: "1.22"
+
+linters:
+  disable-all: true
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - gosimple
+    - gofmt
+    - goimports
+    - revive
+    - bodyclose
+    - gocyclo
+    - misspell
+    - unconvert
+    - whitespace
+
+linters-settings:
+  gocyclo:
+    min-complexity: 18
+  revive:
+    rules:
+      - name: exported
+        disabled: false
+      - name: var-naming
+      - name: package-comments
+        disabled: true
+
+issues:
+  exclude-rules:
+    - path: _test\.go
+      linters:
+        - gocyclo
+        - errcheck
+        - revive
+    - path: mocks/
+      linters:
+        - revive
+        - staticcheck
+        - unused

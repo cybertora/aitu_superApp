@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package education.v1;
+
+option go_package = "github.com/aitu-superapp/aitu-superapp/proto/gen/education/v1;educationv1";
+
+import "google/protobuf/timestamp.proto";
+
+service EducationService {
+  rpc GetStudentGPA      (GetStudentGPARequest)      returns (GetStudentGPAResponse);
+  rpc SubmitAttendance   (SubmitAttendanceRequest)   returns (SubmitAttendanceResponse);
+  rpc EnrollToCourse     (EnrollToCourseRequest)     returns (EnrollToCourseResponse);
+  rpc GetExamSchedule    (GetExamScheduleRequest)    returns (GetExamScheduleResponse);
+}
+
+// ---- GPA ----
+message GetStudentGPARequest  { string student_id = 1; }
+
+message GpaBreakdownItem {
+  string subject_id   = 1;
+  string subject_name = 2;
+  int32  credits      = 3;
+  double grade        = 4;
+}
+
+message GetStudentGPAResponse {
+  double gpa = 1;
+  int32  total_credits = 2;
+  repeated GpaBreakdownItem breakdown = 3;
+}
+
+// ---- Attendance ----
+enum AttendanceStatus {
+  ATTENDANCE_STATUS_UNSPECIFIED = 0;
+  PRESENT  = 1;
+  ABSENT   = 2;
+  LATE     = 3;
+  EXCUSED  = 4;
+}
+
+message SubmitAttendanceRequest {
+  string student_id   = 1;
+  string schedule_id  = 2;
+  AttendanceStatus status = 3;
+}
+message SubmitAttendanceResponse {
+  string attendance_id = 1;
+  double current_rate  = 2; // 0..1
+}
+
+// ---- Enroll ----
+message EnrollToCourseRequest  { string student_id = 1; string course_id = 2; }
+message EnrollToCourseResponse {
+  string enrollment_id = 1;
+  int32  seats_left    = 2;
+}
+
+// ---- Exam schedule ----
+message ExamItem {
+  string id            = 1;
+  string subject_name  = 2;
+  google.protobuf.Timestamp exam_at = 3;
+  string room          = 4;
+  string examiner      = 5;
+}
+message GetExamScheduleRequest  { string student_id = 1; }
+message GetExamScheduleResponse { repeated ExamItem items = 1; }

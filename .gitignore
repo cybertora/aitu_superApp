@@ -1,0 +1,41 @@
+# --------- Go ---------
+*.exe
+*.exe~
+*.test
+*.out
+*.prof
+coverage.out
+coverage.html
+
+# --------- Editor ---------
+.idea/
+.vscode/
+*.swp
+
+# --------- Env ---------
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# --------- Build ---------
+bin/
+dist/
+tmp/
+
+# --------- Frontend ---------
+node_modules/
+.next/
+.turbo/
+frontend/out/
+
+# --------- Docker ---------
+docker-compose.override.yml
+
+# --------- Logs ---------
+logs/
+*.log
+
+# --------- OS ---------
+.DS_Store
+Thumbs.db

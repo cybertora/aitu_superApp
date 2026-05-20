@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.env*
+!.env.local.example
+Dockerfile
+.dockerignore
+README.md
+npm-debug.log
+.DS_Store

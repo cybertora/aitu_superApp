@@ -1,0 +1,166 @@
+# Three independent Postgres StatefulSets — one per bounded context.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-edu
+  namespace: aitu
+spec:
+  clusterIP: None
+  selector: { app: postgres-edu }
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-edu
+  namespace: aitu
+spec:
+  serviceName: postgres-edu
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres-edu }
+  template:
+    metadata:
+      labels: { app: postgres-edu }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports: [{ containerPort: 5432 }]
+          env:
+            - name: POSTGRES_DB
+              valueFrom: { configMapKeyRef: { name: aitu-config, key: EDU_PG_DB } }
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: aitu-secrets, key: EDU_PG_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: aitu-secrets, key: EDU_PG_PASSWORD } }
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits:   { cpu: "1",    memory: "1Gi"   }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "edu"] }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: { requests: { storage: 10Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-admin
+  namespace: aitu
+spec:
+  clusterIP: None
+  selector: { app: postgres-admin }
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-admin
+  namespace: aitu
+spec:
+  serviceName: postgres-admin
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres-admin }
+  template:
+    metadata:
+      labels: { app: postgres-admin }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports: [{ containerPort: 5432 }]
+          env:
+            - name: POSTGRES_DB
+              valueFrom: { configMapKeyRef: { name: aitu-config, key: ADMIN_PG_DB } }
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: aitu-secrets, key: ADMIN_PG_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: aitu-secrets, key: ADMIN_PG_PASSWORD } }
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits:   { cpu: "1",    memory: "1Gi"   }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "admin"] }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: { requests: { storage: 10Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-community
+  namespace: aitu
+spec:
+  clusterIP: None
+  selector: { app: postgres-community }
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-community
+  namespace: aitu
+spec:
+  serviceName: postgres-community
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres-community }
+  template:
+    metadata:
+      labels: { app: postgres-community }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports: [{ containerPort: 5432 }]
+          env:
+            - name: POSTGRES_DB
+              valueFrom: { configMapKeyRef: { name: aitu-config, key: COMM_PG_DB } }
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: aitu-secrets, key: COMM_PG_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: aitu-secrets, key: COMM_PG_PASSWORD } }
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits:   { cpu: "1",    memory: "1Gi"   }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "comm"] }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: { requests: { storage: 10Gi } }

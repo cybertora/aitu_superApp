@@ -1,0 +1,236 @@
+# ===================================================================
+# AITU SuperApp — core stack
+# Usage:
+#   docker compose up -d --build
+# ===================================================================
+
+x-pg-healthcheck: &pg-healthcheck
+  test: ["CMD-SHELL", "pg_isready -U postgres"]
+  interval: 5s
+  timeout: 5s
+  retries: 10
+
+x-redis-healthcheck: &redis-healthcheck
+  test: ["CMD", "redis-cli", "ping"]
+  interval: 5s
+  timeout: 5s
+  retries: 10
+
+services:
+  # -------------------- Postgres x3 --------------------
+  postgres-education:
+    image: postgres:16-alpine
+    container_name: aitu-postgres-edu
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: education_db
+    ports: ["5433:5432"]
+    volumes:
+      - pg-edu-data:/var/lib/postgresql/data
+    healthcheck: *pg-healthcheck
+    networks: [aitu]
+
+  postgres-admin:
+    image: postgres:16-alpine
+    container_name: aitu-postgres-adm
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: admin_db
+    ports: ["5434:5432"]
+    volumes:
+      - pg-adm-data:/var/lib/postgresql/data
+    healthcheck: *pg-healthcheck
+    networks: [aitu]
+
+  postgres-community:
+    image: postgres:16-alpine
+    container_name: aitu-postgres-com
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: community_db
+    ports: ["5435:5432"]
+    volumes:
+      - pg-com-data:/var/lib/postgresql/data
+    healthcheck: *pg-healthcheck
+    networks: [aitu]
+
+  # -------------------- Redis x3 --------------------
+  redis-education:
+    image: redis:7-alpine
+    container_name: aitu-redis-edu
+    ports: ["6380:6379"]
+    healthcheck: *redis-healthcheck
+    networks: [aitu]
+
+  redis-admin:
+    image: redis:7-alpine
+    container_name: aitu-redis-adm
+    ports: ["6381:6379"]
+    healthcheck: *redis-healthcheck
+    networks: [aitu]
+
+  redis-community:
+    image: redis:7-alpine
+    container_name: aitu-redis-com
+    ports: ["6382:6379"]
+    healthcheck: *redis-healthcheck
+    networks: [aitu]
+
+  # -------------------- NATS JetStream --------------------
+  nats:
+    image: nats:2.10-alpine
+    container_name: aitu-nats
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [aitu]
+
+  # -------------------- One-shot migrations --------------------
+  migrate-education:
+    image: migrate/migrate:v4.17.0
+    container_name: aitu-migrate-edu
+    depends_on:
+      postgres-education: { condition: service_healthy }
+    volumes:
+      - ./services/education/migrations:/migrations:ro
+    entrypoint:
+      [
+        "migrate",
+        "-path", "/migrations",
+        "-database", "postgres://postgres:postgres@postgres-education:5432/education_db?sslmode=disable",
+        "up",
+      ]
+    restart: "no"
+    networks: [aitu]
+
+  migrate-admin:
+    image: migrate/migrate:v4.17.0
+    container_name: aitu-migrate-adm
+    depends_on:
+      postgres-admin: { condition: service_healthy }
+    volumes:
+      - ./services/admin/migrations:/migrations:ro
+    entrypoint:
+      [
+        "migrate",
+        "-path", "/migrations",
+        "-database", "postgres://postgres:postgres@postgres-admin:5432/admin_db?sslmode=disable",
+        "up",
+      ]
+    restart: "no"
+    networks: [aitu]
+
+  migrate-community:
+    image: migrate/migrate:v4.17.0
+    container_name: aitu-migrate-com
+    depends_on:
+      postgres-community: { condition: service_healthy }
+    volumes:
+      - ./services/community/migrations:/migrations:ro
+    entrypoint:
+      [
+        "migrate",
+        "-path", "/migrations",
+        "-database", "postgres://postgres:postgres@postgres-community:5432/community_db?sslmode=disable",
+        "up",
+      ]
+    restart: "no"
+    networks: [aitu]
+
+  # -------------------- Microservices --------------------
+  education-service:
+    build:
+      context: .
+      dockerfile: services/education/Dockerfile
+    container_name: aitu-education
+    env_file: .env
+    environment:
+      SERVICE_NAME: education
+      GRPC_PORT: "50051"
+    depends_on:
+      postgres-education: { condition: service_healthy }
+      redis-education:    { condition: service_healthy }
+      nats:               { condition: service_healthy }
+      migrate-education:  { condition: service_completed_successfully }
+    ports: ["50051:50051", "9101:9100"]
+    networks: [aitu]
+
+  admin-service:
+    build:
+      context: .
+      dockerfile: services/admin/Dockerfile
+    container_name: aitu-admin
+    env_file: .env
+    environment:
+      SERVICE_NAME: admin
+      GRPC_PORT: "50052"
+    depends_on:
+      postgres-admin: { condition: service_healthy }
+      redis-admin:    { condition: service_healthy }
+      nats:           { condition: service_healthy }
+      migrate-admin:  { condition: service_completed_successfully }
+    ports: ["50052:50052", "9102:9100"]
+    networks: [aitu]
+
+  community-service:
+    build:
+      context: .
+      dockerfile: services/community/Dockerfile
+    container_name: aitu-community
+    env_file: .env
+    environment:
+      SERVICE_NAME: community
+      GRPC_PORT: "50053"
+    depends_on:
+      postgres-community: { condition: service_healthy }
+      redis-community:    { condition: service_healthy }
+      nats:               { condition: service_healthy }
+      migrate-community:  { condition: service_completed_successfully }
+    ports: ["50053:50053", "9103:9100"]
+    networks: [aitu]
+
+  # -------------------- Gateway --------------------
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    container_name: aitu-gateway
+    env_file: .env
+    depends_on:
+      education-service: { condition: service_started }
+      admin-service:     { condition: service_started }
+      community-service: { condition: service_started }
+    ports: ["8080:8080"]
+    networks: [aitu]
+
+  # -------------------- Frontend --------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: aitu-frontend
+    environment:
+      NEXT_PUBLIC_API_BASE: http://localhost:8080
+    depends_on:
+      gateway: { condition: service_started }
+    ports: ["3000:3000"]
+    networks: [aitu]
+
+volumes:
+  pg-edu-data:
+  pg-adm-data:
+  pg-com-data:
+
+networks:
+  aitu:
+    driver: bridge
+    name: aitu-net

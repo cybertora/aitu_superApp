@@ -1,0 +1,10 @@
+go 1.25.0
+
+use (
+	./gateway
+	./pkg
+	./services/admin
+	./services/community
+	./services/education
+	./tests
+)
